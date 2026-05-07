@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ContractType {
+  id String @id @default(cuid())
+
+  name String @unique
+
+  minWeeklyHours Int
+  maxWeeklyHours Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  employees Employee[]
+}
+
+model Employee {
+  id String @id @default(cuid())
+
+  name String
+
+  contractTypeId String
+  contractType   ContractType @relation(fields: [contractTypeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  shifts Shift[]
+}
+
+model MonthlySchedule {
+  id String @id @default(cuid())
+
+  // Ejemplo: "2026-05"
+  month String
+
+  // Bolsa total mensual
+  totalHourPool Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  weeklySchedules WeeklySchedule[]
+
+  @@unique([month])
+}
+
+model WeeklySchedule {
+  id String @id @default(cuid())
+
+  monthlyScheduleId String
+  monthlySchedule   MonthlySchedule @relation(fields: [monthlyScheduleId], references: [id], onDelete: Cascade)
+
+  weekStartDate DateTime
+  weekEndDate   DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  shifts Shift[]
+
+  @@index([monthlyScheduleId])
+}
+
+model Shift {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  weeklyScheduleId String
+  weeklySchedule   WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
+
+  // Día específico del turno
+  date DateTime
+
+  // Hora de inicio y fin
+  startTime DateTime
+  endTime   DateTime
+
+  // Opcional pero MUY útil
+  // breakMinutes Int @default(0)
+
+  // Para reglas especiales
+  isSunday Boolean @default(false)
+  // isRestDay Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([weeklyScheduleId])
+  @@index([date])
+}
